@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Noctave — Nightfall, Engineered.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0D12;
+      --surface: #171B24;
+      --surface-soft: rgba(23, 27, 36, 0.72);
+      --text: #F2EDE4;
+      --text-muted: rgba(242, 237, 228, 0.68);
+      --accent: #E89B54;
+      --accent-glow: rgba(232, 155, 84, 0.28);
+      --border: rgba(242, 237, 228, 0.12);
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 18%, rgba(232, 155, 84, 0.08), transparent 48%), var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      line-height: 1.65;
+    }
+
+    #hero-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.96;
+      transition: opacity 0.6s ease;
+    }
+
+    .nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.1rem clamp(1.25rem, 4vw, 3.5rem);
+      background: rgba(11, 13, 18, 0.72);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--text);
+      font-family: var(--serif);
+      font-size: 1.5rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 14px var(--accent);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.8rem;
+      list-style: none;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.82rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.25s ease;
+    }
+
+    .nav-links a:hover { color: var(--accent); }
+
+    main { position: relative; z-index: 2; }
+
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      align-items: end;
+      padding: clamp(5rem, 10vh, 8rem) clamp(1.25rem, 5vw, 4.5rem) clamp(3rem, 7vh, 5rem);
+      position: relative;
+    }
+
+    .hero-inner {
+      max-width: 720px;
+      background: linear-gradient(135deg, rgba(11, 13, 18, 0.72), rgba(23, 27, 36, 0.38));
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      padding: clamp(1.75rem, 4vw, 3rem);
+      border-radius: 20px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      display: inline-block;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(3.1rem, 7.2vw, 6.2rem);
+      line-height: 0.96;
+      letter-spacing: -0.02em;
+      margin-bottom: 1.35rem;
+    }
+
+    h1 em { font-style: italic; color: var(--accent); }
+
+    .hero-copy {
+      font-size: clamp(1rem, 1.35vw, 1.15rem);
+      color: var(--text-muted);
+      max-width: 58ch;
+      margin-bottom: 1.8rem;
+    }
+
+    .scroll-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .scroll-line {
+      width: 44px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .marquee {
+      position: relative;
+      z-index: 3;
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      background: rgba(23, 27, 36, 0.86);
+      padding: 1rem 0;
+      white-space: nowrap;
+    }
+
+    .marquee-track {
+      display: inline-flex;
+      gap: 2.5rem;
+      animation: marquee 28s linear infinite;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .marquee-track span.sep { color: var(--accent); }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .story-wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: clamp(4rem, 10vh, 7.5rem) clamp(1.25rem, 4vw, 3rem);
+      display: grid;
+      gap: clamp(3rem, 8vh, 6rem);
+    }
+
+    .panel {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: clamp(1.5rem, 3vw, 2.5rem);
+      align-items: center;
+    }
+
+    .card {
+      grid-column: span 7;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: clamp(1.8rem, 4vw, 3.2rem);
+      backdrop-filter: blur(14px);
+      transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(232, 155, 84, 0.45);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), 0 0 36px rgba(232, 155, 84, 0.08);
+    }
+
+    .visual-chip {
+      grid-column: span 5;
+      background: linear-gradient(160deg, rgba(23, 27, 36, 0.85), rgba(11, 13, 18, 0.9));
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 2rem;
+      display: grid;
+      place-items: center;
+      min-height: 270px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .visual-chip::after {
+      content: "";
+      position: absolute;
+      inset: auto -20% -40% -20%;
+      height: 120px;
+      background: radial-gradient(circle, var(--accent-glow), transparent 70%);
+      pointer-events: none;
+    }
+
+    .panel.flip .card { grid-column: 6 / span 7; order: 2; }
+    .panel.flip .visual-chip { grid-column: 1 / span 5; order: 1; }
+
+    .panel h2 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+      line-height: 1.05;
+      margin-bottom: 1rem;
+    }
+
+    .panel p {
+      color: var(--text-muted);
+      font-size: 1.03rem;
+      max-width: 54ch;
+    }
+
+    .spec-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.6rem;
+    }
+
+    .pill {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 0.42rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: rgba(11, 13, 18, 0.55);
+    }
+
+    .reserve {
+      max-width: 960px;
+      margin: 0 auto clamp(4rem, 9vh, 7rem);
+      padding: 0 clamp(1.25rem, 4vw, 3rem);
+    }
+
+    .reserve-box {
+      text-align: center;
+      background: linear-gradient(180deg, rgba(23, 27, 36, 0.9), rgba(11, 13, 18, 0.95));
+      border: 1px solid rgba(232, 155, 84, 0.32);
+      border-radius: 26px;
+      padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 4vw, 3.5rem);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(242, 237, 228, 0.08);
+    }
+
+    .reserve-box h2 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(2.4rem, 5vw, 4rem);
+      line-height: 1.02;
+      margin-bottom: 1.1rem;
+    }
+
+    .reserve-box p {
+      color: var(--text-muted);
+      max-width: 56ch;
+      margin: 0 auto 2rem;
+      font-size: 1.05rem;
+    }
+
+    .cta-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--accent);
+      color: #0B0D12;
+      border: none;
+      border-radius: 999px;
+      padding: 1rem 2.2rem;
+      font-family: var(--sans);
+      font-weight: 600;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 10px 34px rgba(232, 155, 84, 0.36);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .cta-btn:hover {
+      transform: translateY(-2px);
+      background: #f0ab69;
+      box-shadow: 0 16px 42px rgba(232, 155, 84, 0.5);
+    }
+
+    .cta-status {
+      margin-top: 1.25rem;
+      min-height: 1.4rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem clamp(1.25rem, 4vw, 3.5rem);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1rem;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      color: var(--text-muted);
+      background: rgba(11, 13, 18, 0.92);
+      position: relative;
+      z-index: 3;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .panel { grid-template-columns: 1fr; }
+      .card, .visual-chip, .panel.flip .card, .panel.flip .visual-chip {
+        grid-column: 1 / -1;
+        order: unset;
+      }
+      .visual-chip { min-height: 210px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .marquee-track { animation: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+
+  <header class="nav">
+    <a class="brand" href="#top"><span class="brand-dot"></span>Noctave</a>
+    <ul class="nav-links">
+      <li><a href="#light">Circadian Light</a></li>
+      <li><a href="#acoustics">Acoustics</a></li>
+      <li><a href="#botanicals">Circular Rituals</a></li>
+      <li><a href="#tactile">Tactile Control</a></li>
+      <li><a href="#reserve">Founding Pressing</a></li>
+    </ul>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-inner reveal is-visible" data-parallax="0.06">
+        <span class="eyebrow">Noctave One · Circadian Acoustic Lantern</span>
+        <h1>Nightfall, <em>Engineered.</em></h1>
+        <p class="hero-copy">
+          Meet Noctave One, the screen-free bedside instrument crafted to guide your mind from dusk to deep recovery. Sculpted in anodized aluminum and warm circadian glass, it replaces late-night glare with calibrated light, gentle resonance, and stillness.
+        </p>
+        <div class="scroll-cue">
+          <span class="scroll-line"></span>
+          <span>Scroll to separate the acoustic rings</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="marquee" aria-label="Noctave highlights">
+      <div class="marquee-track">
+        <span>Zero Blue Wavelengths</span><span class="sep">✦</span>
+        <span>Screen-Free Ritual</span><span class="sep">✦</span>
+        <span>Three-Ring Spatial Acoustics</span><span class="sep">✦</span>
+        <span>Refillable Botanical Core</span><span class="sep">✦</span>
+        <span>Brushed-Brass Dimmer Bar</span><span class="sep">✦</span>
+        <span>Zero Blue Wavelengths</span><span class="sep">✦</span>
+        <span>Screen-Free Ritual</span><span class="sep">✦</span>
+        <span>Three-Ring Spatial Acoustics</span><span class="sep">✦</span>
+        <span>Refillable Botanical Core</span><span class="sep">✦</span>
+        <span>Brushed-Brass Dimmer Bar</span><span class="sep">✦</span>
+      </div>
+    </div>
+
+    <div class="story-wrap">
+      <section class="panel reveal" id="light">
+        <div class="card" data-parallax="0.05">
+          <span class="eyebrow">02 / Circadian Optics</span>
+          <h2>Sunset Without the Screen.</h2>
+          <p>
+            Our suspended amber core shifts smoothly along a warm twilight curve synchronized to your natural wind-down rhythm. Zero harsh blue wavelengths and zero phone apps—just gradual warmth that signals your nervous system to let go.
+          </p>
+          <div class="spec-row">
+            <span class="pill">1800K → 1200K Curve</span>
+            <span class="pill">Zero Flicker</span>
+            <span class="pill">App-Free</span>
+          </div>
+        </div>
+        <div class="visual-chip" data-parallax="-0.04" aria-hidden="true">
+          <svg width="170" height="170" viewBox="0 0 170 170" fill="none">
+            <circle cx="85" cy="85" r="66" stroke="rgba(242,237,228,0.16)" stroke-dasharray="4 6" />
+            <circle cx="85" cy="85" r="42" fill="rgba(232,155,84,0.16)" stroke="#E89B54" stroke-width="1.5" />
+            <circle cx="85" cy="85" r="18" fill="#E89B54" />
+          </svg>
+        </div>
+      </section>
+
+      <section class="panel flip reveal" id="acoustics">
+        <div class="card" data-parallax="0.05">
+          <span class="eyebrow">03 / Omnidirectional Sound</span>
+          <h2>Spatial Acoustics, Felt Not Forced.</h2>
+          <p>
+            Three precision-tuned rings disperse low-frequency pink noise and harmonic chimes evenly across your room without harsh speaker directionality. Each acoustic profile masks sudden city noise while subtly pacing your evening breath.
+          </p>
+          <div class="spec-row">
+            <span class="pill">360° Dispersion</span>
+            <span class="pill">Pink Noise Field</span>
+            <span class="pill">Breath Pacing</span>
+          </div>
+        </div>
+        <div class="visual-chip" data-parallax="-0.04" aria-hidden="true">
+          <svg width="180" height="170" viewBox="0 0 180 170" fill="none">
+            <ellipse cx="90" cy="55" rx="64" ry="16" stroke="#E89B54" stroke-width="1.4" transform="rotate(-8 90 55)" />
+            <ellipse cx="90" cy="85" rx="70" ry="18" stroke="rgba(242,237,228,0.65)" stroke-width="1.4" transform="rotate(6 90 85)" />
+            <ellipse cx="90" cy="115" rx="64" ry="16" stroke="rgba(232,155,84,0.6)" stroke-width="1.4" transform="rotate(-5 90 115)" />
+          </svg>
+        </div>
+      </section>
+
+      <section class="panel reveal" id="botanicals">
+        <div class="card" data-parallax="0.05">
+          <span class="eyebrow">04 / Modular Longevity</span>
+          <h2>Circular Rituals, Built to Stay.</h2>
+          <p>
+            Drop a cold-pressed cedar, hinoki, or vetiver botanical cartridge into the central chamber for whisper-quiet scent diffusion through the night. Engineered with modular, serviceable components meant to outlast a decade of disposable wellness gadgets.
+          </p>
+          <div class="spec-row">
+            <span class="pill">Cedar · Hinoki · Vetiver</span>
+            <span class="pill">Refillable Core</span>
+            <span class="pill">Serviceable Chassis</span>
+          </div>
+        </div>
+        <div class="visual-chip" data-parallax="-0.04" aria-hidden="true">
+          <svg width="160" height="170" viewBox="0 0 160 170" fill="none">
+            <rect x="44" y="24" width="72" height="122" rx="36" stroke="rgba(242,237,228,0.3)" stroke-width="1.5" />
+            <rect x="62" y="54" width="36" height="72" rx="18" fill="rgba(232,155,84,0.2)" stroke="#E89B54" stroke-width="1.5" />
+            <line x1="80" y1="24" x2="80" y2="54" stroke="rgba(242,237,228,0.35)" stroke-dasharray="3 4" />
+          </svg>
+        </div>
+      </section>
+
+      <section class="panel flip reveal" id="tactile">
+        <div class="card" data-parallax="0.05">
+          <span class="eyebrow">05 / Eyes-Closed Interface</span>
+          <h2>One Touch in the Dark.</h2>
+          <p>
+            A flush brushed-brass dimmer bar lets you adjust glow, acoustic depth, and morning dawn-wake curves without ever opening your eyes. Machined with deliberate physical weight so every interaction feels calm, grounded, and unmistakable.
+          </p>
+          <div class="spec-row">
+            <span class="pill">Brushed Brass</span>
+            <span class="pill">Weighted Travel</span>
+            <span class="pill">Dawn-Wake Curve</span>
+          </div>
+        </div>
+        <div class="visual-chip" data-parallax="-0.04" aria-hidden="true">
+          <svg width="180" height="140" viewBox="0 0 180 140" fill="none">
+            <rect x="20" y="56" width="140" height="28" rx="6" fill="rgba(232,155,84,0.16)" stroke="#E89B54" stroke-width="1.6" />
+            <line x1="48" y1="70" x2="132" y2="70" stroke="#F2EDE4" stroke-width="2" stroke-linecap="round" />
+            <circle cx="106" cy="70" r="6" fill="#E89B54" />
+          </svg>
+        </div>
+      </section>
+    </div>
+
+    <section class="reserve reveal" id="reserve">
+      <div class="reserve-box">
+        <span class="eyebrow">06 / Founding Batch</span>
+        <h2>Reserve the Founding Pressing.</h2>
+        <p>
+          First-edition units are individually numbered and arrive with three seasonal botanical cartridges plus a five-year hardware guarantee. Claim your allocation in the upcoming founding batch and reclaim the final hour of every day.
+        </p>
+        <button class="cta-btn" id="reserve-btn" type="button">Claim Founding Allocation</button>
+        <div class="cta-status" id="cta-status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>NOCTAVE · PRECISION SLEEP RECOVERY HARDWARE</span>
+    <span>FICTIONAL BRAND DEMO · NIGHTFALL, ENGINEERED.</span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="hero-model.js"></script>
+  <script>
+    (function () {
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      var revealEls = document.querySelectorAll('.reveal');
+      if ('IntersectionObserver' in window && !reducedMotion) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.16 });
+        revealEls.forEach(function (el) { io.observe(el); });
+      } else {
+        revealEls.forEach(function (el) { el.classList.add('is-visible'); });
+      }
+
+      var reserveBtn = document.getElementById('reserve-btn');
+      var ctaStatus = document.getElementById('cta-status');
+      if (reserveBtn && ctaStatus) {
+        reserveBtn.addEventListener('click', function () {
+          ctaStatus.textContent = 'Allocation request noted for the Founding Pressing preview.';
+          reserveBtn.textContent = 'Allocation Reserved';
+        });
+      }
+
+      var parallaxEls = document.querySelectorAll('[data-parallax]');
+      var scrollProgress = 0;
+      function updateScroll() {
+        var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        scrollProgress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        if (!reducedMotion) {
+          parallaxEls.forEach(function (el) {
+            var speed = parseFloat(el.getAttribute('data-parallax')) || 0;
+            var rect = el.getBoundingClientRect();
+            var offset = (rect.top - window.innerHeight * 0.5) * speed;
+            el.style.transform = 'translate3d(0, ' + offset.toFixed(1) + 'px, 0)';
+          });
+        }
+      }
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
+
+      if (typeof THREE === 'undefined') return;
+
+      var canvas = document.getElementById('hero-canvas');
+      var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.25, 5.4);
+
+      scene.add(new THREE.HemisphereLight(0xf2ede4, 0x0b0d12, 0.75));
+      var keyLight = new THREE.DirectionalLight(0xf2ede4, 1.35);
+      keyLight.position.set(4, 6, 5);
+      scene.add(keyLight);
+      var rimLight = new THREE.DirectionalLight(0xe89b54, 1.1);
+      rimLight.position.set(-4, 2, -3);
+      scene.add(rimLight);
+      var corePoint = new THREE.PointLight(0xe89b54, 2.2, 8);
+      corePoint.position.set(0, 0.45, 0.4);
+      scene.add(corePoint);
+
+      var rings = [];
+      var amberCore = null;
+
+      function buildFallbackLantern() {
+        var group = new THREE.Group();
+        var obsidian = new THREE.MeshStandardMaterial({ color: 0x151821, roughness: 0.75, metalness: 0.35 });
+        var brass = new THREE.MeshStandardMaterial({ color: 0xc99658, roughness: 0.32, metalness: 0.85 });
+        var aluminum = new THREE.MeshStandardMaterial({ color: 0x262c38, roughness: 0.38, metalness: 0.82 });
+        var frosted = new THREE.MeshPhysicalMaterial({
+          color: 0xf2ede4, roughness: 0.28, metalness: 0.05, transparent: true, opacity: 0.24
+        });
+        var innerMat = new THREE.MeshStandardMaterial({ color: 0x3b352d, roughness: 0.6, metalness: 0.2 });
+        var coreMat = new THREE.MeshStandardMaterial({
+          color: 0xe89b54, emissive: 0xe89b54, emissiveIntensity: 1.5, roughness: 0.2
+        });
+
+        var base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.12, 0.28, 48), obsidian);
+        base.position.y = -1.25;
+        group.add(base);
+
+        var dimmer = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.09, 0.14), brass);
+        dimmer.position.set(0, -1.24, 1.06);
+        group.add(dimmer);
+
+        var outerGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 2.05, 48, 1, true), frosted);
+        outerGlass.position.y = -0.1;
+        group.add(outerGlass);
+
+        var cartridge = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 1.15, 32), innerMat);
+        cartridge.position.y = -0.52;
+        group.add(cartridge);
+
+        amberCore = new THREE.Mesh(new THREE.SphereGeometry(0.32, 36, 36), coreMat);
+        amberCore.position.y = 0.42;
+        group.add(amberCore);
+
+        var ringY = [-0.45, 0.05, 0.55];
+        var ringTilt = [0.22, -0.18, 0.25];
+        for (var i = 0; i < 3; i++) {
+          var ring = new THREE.Mesh(new THREE.TorusGeometry(0.95 + i * 0.06, 0.028, 16, 72), brass);
+          ring.position.y = ringY[i];
+          ring.rotation.x = Math.PI * 0.5 + ringTilt[i];
+          ring.userData.baseY = ringY[i];
+          rings.push(ring);
+          group.add(ring);
+        }
+
+        var cap = new THREE.Mesh(new THREE.ConeGeometry(1.08, 0.34, 48), aluminum);
+        cap.position.y = 1.08;
+        group.add(cap);
+
+        var finial = new THREE.Mesh(new THREE.SphereGeometry(0.11, 24, 24), brass);
+        finial.position.y = 1.29;
+        group.add(finial);
+
+        return group;
+      }
+
+      var hero;
+      try {
+        hero = typeof createHeroModel === 'function' ? createHeroModel(THREE) : null;
+      } catch (e) {
+        hero = null;
+      }
+      if (!hero) hero = buildFallbackLantern();
+
+      var box = new THREE.Box3().setFromObject(hero);
+      var size = box.getSize(new THREE.Vector3());
+      var center = box.getCenter(new THREE.Vector3());
+      var maxDim = Math.max(size.x, size.y, size.z) || 1;
+      var scale = 2.85 / maxDim;
+      hero.scale.setScalar(scale);
+      hero.position.sub(center.multiplyScalar(scale));
+      hero.position.x = window.innerWidth > 860 ? 0.95 : 0;
+      scene.add(hero);
+
+      var targetX = 0, targetY = 0;
+      window.addEventListener('pointermove', function (e) {
+        targetX = (e.clientX / window.innerWidth - 0.5) * 0.7;
+        targetY = (e.clientY / window.innerHeight - 0.5) * 0.45;
+      }, { passive: true });
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        hero.position.x = window.innerWidth > 860 ? 0.95 : 0;
+      });
+
+      var clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        var t = clock.getElapsedTime();
+        if (!reducedMotion) {
+          hero.rotation.y += ((t * 0.24 + scrollProgress * Math.PI * 1.4 + targetX) - hero.rotation.y) * 0.06;
+          hero.rotation.x += ((targetY + scrollProgress * 0.25) - hero.rotation.x) * 0.06;
+          hero.position.y = Math.sin(t * 1.1) * 0.08 - scrollProgress * 0.35;
+
+          if (amberCore) {
+            var pulse = 1 + Math.sin(t * 1.8) * 0.06;
+            amberCore.scale.setScalar(pulse);
+            corePoint.intensity = 1.9 + Math.sin(t * 1.8) * 0.45;
+          }
+          for (var i = 0; i < rings.length; i++) {
+            var dir = i % 2 === 0 ? 1 : -1;
+            rings[i].rotation.z = t * 0.35 * dir + scrollProgress * 2.2 * dir;
+            rings[i].position.y = rings[i].userData.baseY + (i - 1) * scrollProgress * 0.42;
+          }
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
